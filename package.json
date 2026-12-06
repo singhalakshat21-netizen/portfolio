@@ -1,0 +1,35 @@
+{
+  "name": "alex-mercer-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "next dev",
+    "dev:api": "node server/index.js",
+    "build": "next build",
+    "start": "next start",
+    "start:api": "node server/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "next": "^16.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "description": "A Next.js (App Router) portfolio, an Express API, and Supabase Postgres. Everything on the public site — text, products, services, pricing, images, colours, fonts and extra CSS — is stored in the database and edited from a private admin area.",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
