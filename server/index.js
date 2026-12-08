@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createStore, getContent, collectionNames } from "./store.js";
+import { broadcastContentChange, registerSseClient } from "./events.js";
 import { adminConfigured, checkOwnerCredentials, checkSignupCode, clearSessionCookie, createToken, hashPassword, loginLimiter, requireAdmin, requireOwner, setSessionCookie, signupEnabled, usingEphemeralSecret, verifyPassword } from "./auth.js";
 import { cleanItem, cleanSetting, ValidationError } from "./validate.js";
 import { settingKeys } from "../lib/schema.js";
@@ -46,6 +47,11 @@ const wrap = (handler) => async (req, res, next) => {
 
 /* ------------------------------- public ------------------------------- */
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+
+app.get("/api/events", (req, res) => {
+  const cleanup = registerSseClient(res);
+  req.on("close", cleanup);
+});
 
 app.get("/api/content", wrap(async (_req, res) => {
   await store.ready;
@@ -184,6 +190,7 @@ app.put("/api/admin/settings/:key", wrap(async (req, res) => {
   if (!settingKeys.includes(req.params.key)) return res.status(404).json({ error: "Unknown setting." });
   const value = cleanSetting(req.params.key, req.body?.value);
   await store.setSetting(req.params.key, value);
+  broadcastContentChange("setting", req.params.key);
   res.json({ value });
 }));
 
@@ -195,20 +202,25 @@ app.get("/api/admin/base-css", wrap(async (_req, res) => {
 app.use("/api/admin/collections/:name", (req, res, next) => collectionNames.includes(req.params.name) ? next() : res.status(404).json({ error: "Unknown collection." }));
 app.get("/api/admin/collections/:name", wrap(async (req, res) => res.json({ items: await store.listItems(req.params.name) })));
 app.post("/api/admin/collections/:name", wrap(async (req, res) => {
-  res.status(201).json({ item: await store.createItem(req.params.name, cleanItem(req.params.name, req.body)) });
+  const item = await store.createItem(req.params.name, cleanItem(req.params.name, req.body));
+  broadcastContentChange("collection", req.params.name);
+  res.status(201).json({ item });
 }));
 app.post("/api/admin/collections/:name/reorder", wrap(async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((id) => typeof id === "string") : [];
   await store.reorderItems(req.params.name, ids);
+  broadcastContentChange("collection", req.params.name);
   res.json({ items: await store.listItems(req.params.name) });
 }));
 app.put("/api/admin/collections/:name/:id", wrap(async (req, res) => {
   const item = await store.updateItem(req.params.name, req.params.id, cleanItem(req.params.name, req.body));
   if (!item) return res.status(404).json({ error: "Item not found." });
+  broadcastContentChange("collection", req.params.name);
   res.json({ item });
 }));
 app.delete("/api/admin/collections/:name/:id", wrap(async (req, res) => {
   if (!(await store.deleteItem(req.params.name, req.params.id))) return res.status(404).json({ error: "Item not found." });
+  broadcastContentChange("collection", req.params.name);
   res.json({ ok: true });
 }));
 
@@ -226,10 +238,13 @@ app.post("/api/admin/media", wrap(async (req, res) => {
   if (buffer.length > 5 * 1024 * 1024) return res.status(413).json({ error: "Images must be under 5 MB." });
   if (!MAGIC[match[1]](buffer)) return res.status(400).json({ error: "The file content does not match its image type." });
   const name = String(req.body?.name || "image").replace(/[^\w.\- ]/g, "").slice(0, 100) || "image";
-  res.status(201).json({ item: await store.addMedia({ name, mime: match[1], buffer }) });
+  const item = await store.addMedia({ name, mime: match[1], buffer });
+  broadcastContentChange("media", item.id);
+  res.status(201).json({ item });
 }));
 app.delete("/api/admin/media/:id", wrap(async (req, res) => {
   if (!(await store.deleteMedia(req.params.id))) return res.status(404).json({ error: "Image not found." });
+  broadcastContentChange("media", req.params.id);
   res.json({ ok: true });
 }));
 

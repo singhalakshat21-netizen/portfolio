@@ -8,11 +8,11 @@ import { themeToCss } from "../../../../lib/theme.js";
 import { defaultTheme } from "../../../../lib/defaults.js";
 
 const SNIPPETS = [
-  ["Round all buttons", ".button { border-radius: 999px; }"],
-  ["Bigger hero headline", ".hero h1 { font-size: clamp(48px, 6vw, 80px); }"],
-  ["Hide the side chapter rail", ".chapter-rail { display: none; }"],
-  ["Hide scroll progress bar", ".progress-track { display: none; }"],
-  ["Rounder cards", ".project-card, .why-card, .step-card { border-radius: 18px; }"],
+  ["Round all buttons", ".os-btn { border-radius: 999px; }"],
+  ["Bigger hero headline", ".os-h1 { font-size: clamp(32px, 4vw, 48px); }"],
+  ["Hide desktop icon rails", ".os-icons-rail { display: none; }"],
+  ["Hide bottom dock", ".os-dock { display: none; }"],
+  ["Rounder windows & cards", ".os-window, .os-card { border-radius: 18px; }"],
 ];
 
 export default function DesignPage() {
